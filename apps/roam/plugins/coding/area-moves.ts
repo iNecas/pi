@@ -24,6 +24,7 @@ import {
 	type PaneFocus,
 	type PaneGroupId,
 	type PaneId,
+	type PaneNode,
 } from "@earendil-works/pi-roam/v1/web/layout";
 import type { SessionSide, SideOpenOptions, SidePlacement, SideTabs } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
@@ -62,6 +63,8 @@ export type AreaMoves = {
 	readonly narrow: boolean;
 	/** What the frame provides to what it shows (`useSessionSide`). */
 	readonly side: SessionSide;
+	/** Binds the area's opener to a pane, keeping the shared area key; no pane gives `side`. */
+	readonly sideFor: (pane?: PaneId) => SessionSide;
 	/** The side entries open in the area, by part (an entry with one tab leaves the "+" menu while open). */
 	readonly openParts: ReadonlySet<string>;
 	/** The things open anywhere in the area, used by the "+" menu. */
@@ -93,11 +96,23 @@ export type AreaActions = {
 	add(pick: AddPick, group?: PaneGroupId): void;
 };
 
+/** What Coding knows about an accepted `SessionSide.open` before it changes the area. */
+export type OpenInputs = {
+	readonly tree: PaneNode;
+	readonly source: PaneId | undefined;
+	readonly focused: PaneId;
+	readonly view: AreaView;
+	readonly alreadyOpen: boolean;
+	readonly focus: boolean;
+	readonly pending: boolean;
+};
+
 /** The moves of the session's area over the app's `route`, the registry's side `entries`, and the area as stored. */
 export function useAreaMoves(
 	route: ViewRoute<CodingRoute>,
 	entries: readonly SidePart[],
 	[stored, setStored]: StoredArea,
+	onOpen?: (inputs: OpenInputs) => void,
 ): AreaMoves {
 	const narrow = useNarrowViewport();
 	const asked = focusOfRoute(route, entries);
@@ -129,6 +144,7 @@ export function useAreaMoves(
 		setStored,
 		narrow,
 		entries,
+		onOpen,
 	});
 	// The grid the last commit left the actions: an action's write since that this render's `stored` doesn't have yet is
 	// newer than this render's grid.
@@ -142,7 +158,7 @@ export function useAreaMoves(
 		// The focused view the actions closed, while the address still focuses it: the stored grid without it holds.
 		const closed = sameArea && latest.current.closed === focused ? focused : undefined;
 		const now = acted ? latest.current.grid : closed === undefined ? grid : stored;
-		latest.current = { grid: now, focused, pending, closed, route, screen, setStored, narrow, entries };
+		latest.current = { grid: now, focused, pending, closed, route, screen, setStored, narrow, entries, onOpen };
 		committed.current = now;
 		// The focused view's stored state follows the address: written once it differs (a write per change, not per
 		// render), and never over a grid an action changed since, nor with a view the actions closed put back.
@@ -151,17 +167,23 @@ export function useAreaMoves(
 	const act = useMemo(() => areaActions(latest), []);
 	// The area's key, once for its life (`SessionSide.area`).
 	const area = useId();
-	const side = useMemo<SessionSide>(
-		() => ({
+	const { side, sideFor } = useMemo(() => {
+		const bind = (source?: PaneId): SessionSide => ({
 			area,
 			open: (target: SidePartToken<unknown> | ThingId, value?: unknown, options?: SideOpenOptions) => {
 				// The overloads' two forms: a thing's id (a text) with its options, or an entry's token, value, options.
-				if (typeof target === "string") openIn(latest, { kind: "thing", thing: target }, value as SideOpenOptions);
-				else openIn(latest, { kind: "part", part: target.part, value }, options);
+				if (typeof target === "string")
+					openIn(
+						latest,
+						{ kind: "thing", thing: target },
+						{ kind: "side", source, options: value as SideOpenOptions },
+					);
+				else openIn(latest, { kind: "part", part: target.part, value }, { kind: "side", source, options });
 			},
-		}),
-		[area],
-	);
+		});
+		const side = bind();
+		return { side, sideFor: (pane?: PaneId) => (pane === undefined ? side : bind(pane)) };
+	}, [area]);
 	const openParts = useMemo(
 		() => new Set(Object.values(grid.views).flatMap((view) => (view.kind === "part" ? [view.part] : []))),
 		[grid],
@@ -171,8 +193,8 @@ export function useAreaMoves(
 		[grid],
 	);
 	return useMemo(
-		() => ({ grid, focused, narrow, side, openParts, openThings, act }),
-		[grid, focused, narrow, side, openParts, openThings, act],
+		() => ({ grid, focused, narrow, side, sideFor, openParts, openThings, act }),
+		[grid, focused, narrow, side, sideFor, openParts, openThings, act],
 	);
 }
 
@@ -193,6 +215,7 @@ type Latest = {
 	readonly setStored: (grid: AreaGrid) => void;
 	readonly narrow: boolean;
 	readonly entries: readonly SidePart[];
+	readonly onOpen: ((inputs: OpenInputs) => void) | undefined;
 };
 
 /** The area's actions over what `latest` holds at each call (see `AreaActions`). */
@@ -239,7 +262,7 @@ function areaActions(latest: { current: Latest }): AreaActions {
 		},
 		seen: (pane) => write((grid) => seen(grid, pane)),
 		add: (pick, group) =>
-			openIn(latest, pick.kind === "part" ? { ...pick, value: undefined } : pick, undefined, group),
+			openIn(latest, pick.kind === "part" ? { ...pick, value: undefined } : pick, { kind: "add", group }),
 	};
 }
 
@@ -258,10 +281,11 @@ type Asked =
 function openIn(
 	latest: { current: Latest },
 	asked: Asked,
-	options: SideOpenOptions | undefined,
-	group?: PaneGroupId,
+	via:
+		| { readonly kind: "side"; readonly source: PaneId | undefined; readonly options: SideOpenOptions | undefined }
+		| { readonly kind: "add"; readonly group: PaneGroupId | undefined },
 ): void {
-	const { grid, focused, entries } = latest.current;
+	const { grid, focused, entries, onOpen } = latest.current;
 	const entry = asked.kind === "part" ? entries.find((part) => part.part === asked.part) : undefined;
 	if (asked.kind === "part" && entry === undefined) return;
 	const start = asked.kind === "part" ? { kind: "part" as const, part: asked.part, tabs: entry!.tabs } : asked;
@@ -270,10 +294,28 @@ function openIn(
 	const starts = asked.kind === "part" && (asked.value !== undefined || entry!.tabs === "each");
 	const piece = starts ? entry!.pieceOf(asked.value) : last;
 	const view: AreaView = { ...start, piece };
-	const focus = options?.focus !== false;
-	const tab = options?.pending === true ? "pending" : "kept";
+	const focus = via.kind === "add" || via.options?.focus !== false;
+	const pending = via.kind === "side" && via.options?.pending === true;
+	if (via.kind === "side") {
+		const { source } = via;
+		onOpen?.({
+			tree: grid.tree,
+			source: source !== undefined && groupOf(grid.tree, source) !== undefined ? source : undefined,
+			focused,
+			view,
+			alreadyOpen: groupOf(grid.tree, paneOfView(view)) !== undefined,
+			focus,
+			pending,
+		});
+	}
 	const focusedGroup = groupOf(grid.tree, focused)?.paneGroup;
-	const next = openView(grid, view, { focus, focusedGroup, placement: entry?.placement, tab, group });
+	const next = openView(grid, view, {
+		focus,
+		focusedGroup,
+		placement: entry?.placement,
+		tab: pending ? "pending" : "kept",
+		group: via.kind === "add" ? via.group : undefined,
+	});
 	// The pending tab shown, replaced by the next pending one: in place, so Back never walks through the previews.
 	const inPlace = focusedGroup !== undefined && groupOf(next.tree, focused) === undefined;
 	if (next !== grid) {

@@ -45,15 +45,12 @@ import {
 import { TargetCommands } from "@earendil-works/pi-roam/v1/web/things";
 import {
 	AttachDrop,
-	type OpenConversation,
-	OpenConversationProvider,
 	preHoldSessionComposer,
 	type Quote,
 	SessionCommands,
 	SessionComposer,
 	type SessionComposerHandle,
 	SessionParts,
-	SessionSideProvider,
 	Transcript,
 	TranscriptDock,
 	useMarkRead,
@@ -72,8 +69,8 @@ import {
 } from "react";
 import { BelowTitleRow } from "./app-frame.tsx";
 import { addressedMessage, type CodingRoute, codingRoute } from "./app-route.ts";
-import { Areas, type StoredArea, TRANSCRIPT } from "./area-grid.ts";
-import { useAreaMoves } from "./area-moves.ts";
+import { Areas, type StoredArea } from "./area-grid.ts";
+import { type OpenInputs, useAreaMoves } from "./area-moves.ts";
 import styles from "./coding.module.css";
 import { SessionPinCommands } from "./commands.tsx";
 import { type SessionFrameProps, SessionHere } from "./contract.web.ts";
@@ -82,6 +79,8 @@ import { SessionTitle } from "./screen-title.tsx";
 import { SessionArea } from "./session-area.tsx";
 import { SessionElevated } from "./session-elevated.tsx";
 import { SessionHeader } from "./session-header.tsx";
+import { SessionOpenTrace } from "./session-open-trace.tsx";
+import { SessionOpeners } from "./session-openers.tsx";
 import { type FrameParts, frameParts } from "./session-parts.ts";
 import { sessionSettingsPart } from "./session-settings.tsx";
 import { SessionThings, useSessionThings } from "./session-things.tsx";
@@ -220,7 +219,8 @@ const FrameBody = memo(function FrameBody({
 	readonly area: StoredArea;
 	readonly message: Extract<CodingRoute, { kind: "message" }> | undefined;
 }) {
-	const moves = useAreaMoves(route, parts.side, area);
+	const [openInputs, setOpenInputs] = useState<OpenInputs>();
+	const moves = useAreaMoves(route, parts.side, area, setOpenInputs);
 	const placed = useContext(FramePlace) === "placed";
 	// Showing the session is being here (`SessionPresence`), with or without a header to say who else is.
 	useHeld(SessionPresence, { session }, NO_READ);
@@ -251,16 +251,6 @@ const FrameBody = memo(function FrameBody({
 	const writes = feed.kind === "ready" && feed.held.can.send !== undefined;
 	// The dock's line waits for the conversation as the transcript and the composer do: no chips over a loading frame.
 	const loading = main === undefined || feed.kind === "loading";
-	const { act, side } = moves;
-	// A subagent's tab in this area (a chip of a transcript, a row of the summary's list, a command); the main
-	// conversation's transcript focused.
-	const open = useCallback<OpenConversation>(
-		(conversation) => {
-			if (conversation === main) act.focus(TRANSCRIPT, { by: "tab" });
-			else side.open(SubagentPane, conversation);
-		},
-		[act, side, main],
-	);
 	// One function while the reader writes: the transcript renders again only for what it shows, not for the area.
 	const quote = useCallback((quoted: Quote) => composer.current?.quote(quoted), []);
 	const pickModel = useCallback(() => composer.current?.pickModel(), []);
@@ -306,34 +296,33 @@ const FrameBody = memo(function FrameBody({
 		[main, writes, loading, pickModel, quote, onShown, markError, revealEntry, session],
 	);
 	return (
-		<OpenConversationProvider value={open}>
-			<SessionSideProvider value={moves.side}>
-				<div className={styles.frame} data-coding-session={session}>
-					{placed ? (
-						<SessionHeader conversation={main} items={parts.header} session={session} things={thingsButton} />
-					) : (
-						<SessionTitle session={session} />
-					)}
-					<SubagentAddress value={subagentReveal ?? null}>
-						<SessionArea
-							conversation={main}
-							entries={parts.side}
-							extendIntoTitleBar={placed ? undefined : true}
-							menu={parts.menu}
-							moves={moves}
-							session={session}
-							things={things}
-							transcript={conversation}
-						/>
-					</SubagentAddress>
-					<SessionPlaceCommands session={session} />
-					<SessionPinCommands session={session} />
-					<ConversationCommands session={session} />
-					{main === undefined ? null : <SessionCommands conversation={main} session={session} />}
-					<SidePanelCommand moves={moves} />
-					<TargetCommands target={target} />
-				</div>
-			</SessionSideProvider>
-		</OpenConversationProvider>
+		<SessionOpeners focus={moves.act.focus} main={main} sideFor={moves.sideFor}>
+			<div className={styles.frame} data-coding-session={session}>
+				<SessionOpenTrace inputs={openInputs} />
+				{placed ? (
+					<SessionHeader conversation={main} items={parts.header} session={session} things={thingsButton} />
+				) : (
+					<SessionTitle session={session} />
+				)}
+				<SubagentAddress value={subagentReveal ?? null}>
+					<SessionArea
+						conversation={main}
+						entries={parts.side}
+						extendIntoTitleBar={placed ? undefined : true}
+						menu={parts.menu}
+						moves={moves}
+						session={session}
+						things={things}
+						transcript={conversation}
+					/>
+				</SubagentAddress>
+				<SessionPlaceCommands session={session} />
+				<SessionPinCommands session={session} />
+				<ConversationCommands session={session} />
+				{main === undefined ? null : <SessionCommands conversation={main} session={session} />}
+				<SidePanelCommand moves={moves} />
+				<TargetCommands target={target} />
+			</div>
+		</SessionOpeners>
 	);
 });

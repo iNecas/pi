@@ -46,6 +46,7 @@ import { TRANSCRIPT, viewEntries } from "./area-grid.ts";
 import type { AreaActions, AreaMoves } from "./area-moves.ts";
 import styles from "./coding.module.css";
 import { messages } from "./messages.ts";
+import { SessionOpeners } from "./session-openers.tsx";
 import type { SidePart } from "./session-parts.ts";
 import { SessionSettingsPart } from "./session-settings-route.ts";
 import { SessionStrip } from "./session-strip.tsx";
@@ -81,7 +82,7 @@ export const SessionArea = memo(function SessionArea({
 }) {
 	const { t } = useMessages(messages);
 	const text = useMessageText();
-	const { grid, focused, act } = moves;
+	const { grid, focused, act, sideFor } = moves;
 	const names = useReported<string>();
 	const kept = useReported<boolean>();
 	const offered = useMemo(() => addable(menu, moves.openParts), [menu, moves.openParts]);
@@ -102,7 +103,16 @@ export const SessionArea = memo(function SessionArea({
 	);
 	const panes = useMemo(
 		(): readonly Pane[] => [
-			{ pane: TRANSCRIPT, title: t("chat"), closable: false, content: transcript },
+			{
+				pane: TRANSCRIPT,
+				title: t("chat"),
+				closable: false,
+				content: (
+					<SessionOpeners focus={act.focus} main={conversation} pane={TRANSCRIPT} sideFor={sideFor}>
+						{transcript}
+					</SessionOpeners>
+				),
+			},
 			...views.flatMap(({ pane, view, entry }): Pane[] => {
 				if (view.kind === "part" && entry === undefined) return [];
 				return [
@@ -117,23 +127,41 @@ export const SessionArea = memo(function SessionArea({
 						unseen: grid.unseen.includes(pane),
 						keepMounted: entry === undefined ? kept.of.get(pane) === true : entry.keepMounted,
 						content: (
-							<ViewContent
-								act={act}
-								className={moves.narrow && entry?.part === SessionSettingsPart.part ? styles.inset : undefined}
-								conversation={conversation}
-								entry={entry}
-								onKeep={kept.set}
-								pane={pane}
-								piece={view.piece}
-								session={session}
-								thing={view.kind === "thing" ? view.thing : undefined}
-							/>
+							<SessionOpeners focus={act.focus} main={conversation} pane={pane} sideFor={sideFor}>
+								<ViewContent
+									act={act}
+									className={
+										moves.narrow && entry?.part === SessionSettingsPart.part ? styles.inset : undefined
+									}
+									conversation={conversation}
+									entry={entry}
+									onKeep={kept.set}
+									pane={pane}
+									piece={view.piece}
+									session={session}
+									thing={view.kind === "thing" ? view.thing : undefined}
+								/>
+							</SessionOpeners>
 						),
 					},
 				];
 			}),
 		],
-		[views, grid.unseen, names.of, kept.of, kept.set, t, text, transcript, act, conversation, session, moves.narrow],
+		[
+			views,
+			grid.unseen,
+			names.of,
+			kept.of,
+			kept.set,
+			t,
+			text,
+			transcript,
+			act,
+			sideFor,
+			conversation,
+			session,
+			moves.narrow,
+		],
 	);
 	const kinds = useMemo(() => new Map(views.map(({ pane, view }) => [pane, view.kind])), [views]);
 	const area = useRef<HTMLDivElement>(null);

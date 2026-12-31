@@ -7,6 +7,7 @@
 // tab of its own; an entry picked from a group's "+" menu is placed from that group (from one without the transcript a tab of it), a
 // step, and with no group named (a phone's strip) where its placement says; on a phone closing the shown view shows the
 // view shown before it, not Chat, in place.
+// A delayed open keeps its pane's identity but reads the area at the open.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -14,13 +15,14 @@ import { DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { type SidePartToken, useHostedRoute } from "@earendil-works/pi-roam/v1/web";
 import { groupOf, groupsOf, type PaneId } from "@earendil-works/pi-roam/v1/web/layout";
-import type { SessionPart, SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import { type SessionPart, type SessionSide, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { waitFor } from "@testing-library/dom";
 import { useEffect, useState } from "react";
 import { codingRoute } from "../app-route.ts";
 import { type AreaGrid, FRESH_AREA, openView, paneOfView, TRANSCRIPT } from "../area-grid.ts";
-import { type AreaActions, useAreaMoves } from "../area-moves.ts";
+import { type AreaActions, type AreaMoves, type OpenInputs, useAreaMoves } from "../area-moves.ts";
 import { messages } from "../messages.ts";
+import { SessionOpeners } from "../session-openers.tsx";
 import type { SidePart } from "../session-parts.ts";
 
 /** A side entry named `part`, placed `placement` the first time, with `tabs` (left out: one). */
@@ -77,6 +79,55 @@ function Area({ start }: { readonly start: AreaGrid }) {
 }
 
 describe("the area's moves", () => {
+	it("keeps a delayed open's source after a pane move and reads the tree and focus at the open", async () => {
+		const page = await componentPage({ builtIns: [], viewport: DESKTOP });
+		const source = paneOfView(X);
+		const start = openView(FRESH_AREA, X, { focus: false, focusedGroup: undefined });
+		const transcriptGroup = groupOf(start.tree, TRANSCRIPT)!.paneGroup;
+		const captures: OpenInputs[] = [];
+		let moves: AreaMoves | undefined;
+		let fromPane: SessionSide | undefined;
+		function Pane() {
+			const side = useSessionSide();
+			useEffect(() => {
+				fromPane = side;
+			}, [side]);
+			return null;
+		}
+		function AreaAt() {
+			const [piece, setPiece] = useState<readonly string[]>([]);
+			const route = useHostedRoute(codingRoute, piece, setPiece);
+			const area = useState(start);
+			const now = useAreaMoves(route, ENTRIES, area, (inputs) => captures.push(inputs));
+			useEffect(() => {
+				moves = now;
+			}, [now]);
+			return (
+				<SessionOpeners focus={now.act.focus} main={undefined} pane={source} sideFor={now.sideFor}>
+					<Pane />
+				</SessionOpeners>
+			);
+		}
+		page.render(<AreaAt />);
+		await waitFor(() => assert.ok(fromPane !== undefined && moves !== undefined));
+		assert.equal(fromPane!.area, moves!.side.area);
+		assert.notEqual(groupOf(moves!.grid.tree, source)?.paneGroup, transcriptGroup);
+		const { promise, resolve } = Promise.withResolvers<string>();
+		const opener = fromPane!;
+		const opened = promise.then((value) => opener.open(Z_TOKEN, value, { focus: false, pending: true }));
+		moves!.act.arrange({ kind: "move", pane: source, paneGroup: transcriptGroup, before: null });
+		moves!.act.add({ kind: "part", part: Y.part });
+		await waitFor(() => assert.equal(moves?.focused, paneOfView(Y)));
+		const before = moves!.grid.tree;
+		assert.equal(groupOf(before, source)?.paneGroup, transcriptGroup);
+		assert.deepEqual(captures, [], "a + pick is not a SessionSide.open");
+		resolve("a");
+		await opened;
+		assert.deepEqual(captures, [
+			{ tree: before, source, focused: paneOfView(Y), view: Z, alreadyOpen: false, focus: false, pending: true },
+		]);
+	});
+
 	it("keeps a view seen as the area mounts at an address focusing a view the stored area lacks", async () => {
 		// X opened without the focus (unseen), Y not open: the address names Y.
 		const start = openView(FRESH_AREA, X, { focus: false, focusedGroup: undefined });
