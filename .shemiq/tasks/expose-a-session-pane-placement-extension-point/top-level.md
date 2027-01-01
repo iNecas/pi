@@ -49,7 +49,8 @@ Add an extension point to allow customizing pane placement. It should not be lim
 ## Current status
 
 - Coding captures the pre-open inputs with the source pane separate from focus. All three open paths were verified on the dev Pi. The temporary popup stays in the development diff until the final cleanup task.
-- Placement is unchanged. Group targeting, the registry, and the switchable policy are still pending.
+- Coding can open a new view into a supplied group. Tests verify tab, preview, fallback, and history behavior. Only tests supply a destination; ordinary placement is unchanged.
+- The registry and switchable policy are still pending.
 
 ## Tasks
 
@@ -65,8 +66,8 @@ Capture the source pane and display it with the current tree and open inputs wit
 ### Validate placement into an existing group
 :::shemiq
 type: task
-status: new
-uuid: 88f3d776-d5bd-4be0-9bbe-9e13efb2e8b3
+source: ./validate-placement-into-an-existing-group.md
+status: done
 :::
 
 Verify that Coding can open into a supplied group while preserving preview, focus, and history rules.
@@ -82,7 +83,7 @@ uuid: f69af576-2a25-4f56-8609-9794f4df4a3f
 
 Connect the verified open inputs and group targeting through the public registry, with validation, fallback, and a checked author recipe.
 
-Use the existing pre-placement capture in `apps/roam/plugins/coding/area-moves.ts`; it observes reopens too, but they are not policy candidates.
+Use `useAreaMoves`'s internal `destinationFor` in `apps/roam/plugins/coding/area-moves.ts`. It receives the pre-open inputs for new views only; return a group from that tree after checking eligibility.
 
 ### Ship the switchable other-pane policy
 :::shemiq

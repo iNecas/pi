@@ -151,6 +151,79 @@ describe("the placement rule", () => {
 	});
 });
 
+describe("opening into an exact group", () => {
+	it("opens a side part and a thing in Chat's group without changing the remembered beside group or splitting", () => {
+		const files = part("files");
+		const terms = part("terms");
+		const plan = thing("plan");
+		const start = openView(FRESH_AREA, files, FOCUSED);
+		const zoomed = arranged(start, { kind: "zoom", pane: paneOfView(files) });
+		const withTerms = openView(zoomed, terms, { ...BELOW, destination: groupOf(zoomed.tree, TRANSCRIPT) });
+		const placed = openView(withTerms, plan, { ...FOCUSED, destination: groupOf(withTerms.tree, TRANSCRIPT) });
+		if (zoomed.tree.kind !== "split") assert.fail("the original two groups");
+		const chat = groupOf(zoomed.tree, TRANSCRIPT)!;
+		assert.deepEqual(placed.tree, {
+			...zoomed.tree,
+			children: [
+				{ ...chat, tabs: [TRANSCRIPT, paneOfView(terms), paneOfView(plan)], active: paneOfView(plan) },
+				groupOf(zoomed.tree, paneOfView(files)),
+			],
+		});
+		assert.equal(placed.lastThing, start.lastThing);
+		assert.deepEqual(parseAreaGrid(placed), placed, "the placement is saved in the ordinary area format");
+		assert.deepEqual(closeViews(placed, [TRANSCRIPT], paneOfView(plan)).grid, placed, "Chat cannot be closed");
+
+		const side = groupOf(placed.tree, paneOfView(files))!;
+		const reopened = openView(placed, { ...terms, piece: ["here"] }, { ...BELOW, destination: side });
+		assert.equal(groupOfView(reopened, terms), chat.paneGroup, "a reopen stays in its group");
+		assert.deepEqual(reopened.views[paneOfView(terms)]?.piece, ["here"]);
+		const notes = thing("notes");
+		const fallback = openView(reopened, notes, FOCUSED);
+		assert.equal(groupOfView(fallback, notes), side.paneGroup, "ordinary placement still goes beside Chat");
+		assert.equal(groupOfView(fallback, plan), chat.paneGroup, "the exact placement stays");
+	});
+
+	it("keeps Chat showing on background previews and replaces only the selected group's preview", () => {
+		const files = part("files");
+		const other = each("file", ["other"]);
+		const a = each("file", ["a"]);
+		const b = each("file", ["b"]);
+		const c = each("file", ["c"]);
+		const start = openView(FRESH_AREA, files, FOCUSED);
+		const chat = groupOf(start.tree, TRANSCRIPT)!.paneGroup;
+		const two = openView(start, other, {
+			focus: false,
+			focusedGroup: chat,
+			tab: "pending",
+			destination: groupOf(start.tree, paneOfView(files)),
+		});
+		const previewInChat = (grid: AreaGrid, preview: AreaView) =>
+			openView(grid, preview, {
+				focus: false,
+				focusedGroup: chat,
+				tab: "pending",
+				destination: groupOf(grid.tree, TRANSCRIPT),
+			});
+		const first = previewInChat(two, a);
+		assert.equal(groupOf(first.tree, TRANSCRIPT)?.active, TRANSCRIPT, "adding a preview doesn't hide Chat");
+		assert.deepEqual(first.unseen, [paneOfView(other), paneOfView(a)]);
+		const read = withFocused(withFocused(first, view(a)), MAIN);
+		const second = previewInChat(read, b);
+		assert.equal(second.views[paneOfView(a)], undefined);
+		assert.deepEqual(second.recent, [TRANSCRIPT], "a replaced preview leaves the recent list");
+		const third = previewInChat(second, c);
+		assert.equal(third.views[paneOfView(b)], undefined);
+		assert.deepEqual(third.unseen, [paneOfView(other), paneOfView(c)], "a replaced preview leaves the unseen list");
+		assert.deepEqual(
+			groupsOf(third.tree).map(({ tabs, active, pending }) => ({ tabs, active, pending })),
+			[
+				{ tabs: [TRANSCRIPT, paneOfView(c)], active: TRANSCRIPT, pending: paneOfView(c) },
+				{ tabs: [paneOfView(files), paneOfView(other)], active: paneOfView(other), pending: paneOfView(other) },
+			],
+		);
+	});
+});
+
 describe("a side entry placed below the transcript", () => {
 	it("opens in a group split under the transcript's, the transcript keeping 65 % of the height", () => {
 		const grid = openView(FRESH_AREA, part("terms"), BELOW);

@@ -121,6 +121,9 @@ export function paneOfView(view: AreaView): PaneId {
  * active when `focus`, or when its group isn't `focusedGroup` (the one the person looks at keeps what it shows);
  * without `focus` the view is unseen until shown. Its piece is `view`'s. `placement` left out: `beside`; `tab` left
  * out: a new view kept, an open one as it was.
+ *
+ * A supplied `destination` replaces `groupFor` for a new view without changing `lastThing`. The caller supplies an
+ * eligible group from `grid.tree`. A background preview there leaves the focused group's active tab showing.
  */
 export function openView(
 	grid: AreaGrid,
@@ -131,6 +134,7 @@ export function openView(
 		readonly placement?: SidePlacement;
 		readonly tab?: OpenTab;
 		readonly group?: PaneGroupId;
+		readonly destination?: PaneGroup;
 	},
 ): AreaGrid {
 	const pane = paneOfView(view);
@@ -140,18 +144,23 @@ export function openView(
 		return { ...grid, views, tree: options.tab === "kept" ? keepPane(shown, pane) : shown };
 	}
 	const unseen = options.focus ? grid.unseen : [...grid.unseen, pane];
-	const picked = groupsOf(grid.tree).find((group) => group.paneGroup === options.group);
-	if (picked !== undefined) return openPicked({ ...grid, views, unseen }, pane, picked, options);
-	const into = groupFor(grid, view, options.placement);
+	if (options.group !== undefined) {
+		const picked = groupsOf(grid.tree).find((group) => group.paneGroup === options.group);
+		if (picked !== undefined) return openPicked({ ...grid, views, unseen }, pane, picked, options);
+	}
+	const { destination, focusedGroup, focus, placement } = options;
+	const into = destination ?? groupFor(grid, view, placement);
 	// A view under the transcript, or grouped with its own, is no group's other views join: the last group stays the
-	// one beside.
-	const beside = options.placement === undefined || options.placement === "beside";
+	// one beside. An exact destination leaves it unchanged too.
+	const beside = destination === undefined && (placement === undefined || placement === "beside");
 	if (options.tab === "pending" && into !== undefined) {
 		const { tree, replaced } = openPending(grid.tree, pane, into.paneGroup);
+		// The layout's preview operation can activate a tab even for a background open. Keep the shown tab here.
+		const keepActive = destination !== undefined && !focus && into.paneGroup === focusedGroup;
 		const kept = viewEntries({ ...grid, views }).filter(([each]) => each !== replaced);
 		return {
 			...grid,
-			tree,
+			tree: keepActive && into.active !== null ? activatePane(tree, into.active) : tree,
 			views: Object.fromEntries(kept),
 			unseen: unseen.filter((each) => each !== replaced),
 			recent: grid.recent.filter((each) => each !== replaced),

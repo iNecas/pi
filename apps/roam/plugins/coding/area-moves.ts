@@ -22,6 +22,7 @@ import {
 	groupOf,
 	type PaneEdit,
 	type PaneFocus,
+	type PaneGroup,
 	type PaneGroupId,
 	type PaneId,
 	type PaneNode,
@@ -107,12 +108,16 @@ export type OpenInputs = {
 	readonly pending: boolean;
 };
 
-/** The moves of the session's area over the app's `route`, the registry's side `entries`, and the area as stored. */
+/**
+ * The moves of the session's area over the app's `route`, the registry's side `entries`, and the area as stored.
+ * `destinationFor` may supply an eligible group from the captured tree for a new `SessionSide.open` view.
+ */
 export function useAreaMoves(
 	route: ViewRoute<CodingRoute>,
 	entries: readonly SidePart[],
 	[stored, setStored]: StoredArea,
 	onOpen?: (inputs: OpenInputs) => void,
+	destinationFor?: (inputs: OpenInputs) => PaneGroup | undefined,
 ): AreaMoves {
 	const narrow = useNarrowViewport();
 	const asked = focusOfRoute(route, entries);
@@ -145,6 +150,7 @@ export function useAreaMoves(
 		narrow,
 		entries,
 		onOpen,
+		destinationFor,
 	});
 	// The grid the last commit left the actions: an action's write since that this render's `stored` doesn't have yet is
 	// newer than this render's grid.
@@ -158,7 +164,19 @@ export function useAreaMoves(
 		// The focused view the actions closed, while the address still focuses it: the stored grid without it holds.
 		const closed = sameArea && latest.current.closed === focused ? focused : undefined;
 		const now = acted ? latest.current.grid : closed === undefined ? grid : stored;
-		latest.current = { grid: now, focused, pending, closed, route, screen, setStored, narrow, entries, onOpen };
+		latest.current = {
+			grid: now,
+			focused,
+			pending,
+			closed,
+			route,
+			screen,
+			setStored,
+			narrow,
+			entries,
+			onOpen,
+			destinationFor,
+		};
 		committed.current = now;
 		// The focused view's stored state follows the address: written once it differs (a write per change, not per
 		// render), and never over a grid an action changed since, nor with a view the actions closed put back.
@@ -216,6 +234,7 @@ type Latest = {
 	readonly narrow: boolean;
 	readonly entries: readonly SidePart[];
 	readonly onOpen: ((inputs: OpenInputs) => void) | undefined;
+	readonly destinationFor: ((inputs: OpenInputs) => PaneGroup | undefined) | undefined;
 };
 
 /** The area's actions over what `latest` holds at each call (see `AreaActions`). */
@@ -285,7 +304,7 @@ function openIn(
 		| { readonly kind: "side"; readonly source: PaneId | undefined; readonly options: SideOpenOptions | undefined }
 		| { readonly kind: "add"; readonly group: PaneGroupId | undefined },
 ): void {
-	const { grid, focused, entries, onOpen } = latest.current;
+	const { grid, focused, entries, onOpen, destinationFor } = latest.current;
 	const entry = asked.kind === "part" ? entries.find((part) => part.part === asked.part) : undefined;
 	if (asked.kind === "part" && entry === undefined) return;
 	const start = asked.kind === "part" ? { kind: "part" as const, part: asked.part, tabs: entry!.tabs } : asked;
@@ -296,9 +315,10 @@ function openIn(
 	const view: AreaView = { ...start, piece };
 	const focus = via.kind === "add" || via.options?.focus !== false;
 	const pending = via.kind === "side" && via.options?.pending === true;
-	if (via.kind === "side") {
+	let destination: PaneGroup | undefined;
+	if (via.kind === "side" && (onOpen !== undefined || destinationFor !== undefined)) {
 		const { source } = via;
-		onOpen?.({
+		const inputs: OpenInputs = {
 			tree: grid.tree,
 			source: source !== undefined && groupOf(grid.tree, source) !== undefined ? source : undefined,
 			focused,
@@ -306,7 +326,9 @@ function openIn(
 			alreadyOpen: groupOf(grid.tree, paneOfView(view)) !== undefined,
 			focus,
 			pending,
-		});
+		};
+		onOpen?.(inputs);
+		if (!inputs.alreadyOpen) destination = destinationFor?.(inputs);
 	}
 	const focusedGroup = groupOf(grid.tree, focused)?.paneGroup;
 	const next = openView(grid, view, {
@@ -315,6 +337,7 @@ function openIn(
 		placement: entry?.placement,
 		tab: pending ? "pending" : "kept",
 		group: via.kind === "add" ? via.group : undefined,
+		destination,
 	});
 	// The pending tab shown, replaced by the next pending one: in place, so Back never walks through the previews.
 	const inPlace = focusedGroup !== undefined && groupOf(next.tree, focused) === undefined;

@@ -8,6 +8,7 @@
 // step, and with no group named (a phone's strip) where its placement says; on a phone closing the shown view shows the
 // view shown before it, not Chat, in place.
 // A delayed open keeps its pane's identity but reads the area at the open.
+// An exact destination uses the same navigation rules on desktop and phone.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -220,6 +221,64 @@ describe("the area's moves", () => {
 		assert.ok(stored.views[paneOfView(b)] !== undefined, "b stays, kept");
 		await waitFor(() => assert.deepEqual(moved.at(-1), { piece: ["~side", Z.part, "c"], how: "push" }, "a step"));
 	});
+
+	for (const { viewport, name, between } of [
+		{ viewport: DESKTOP, name: "desktop", between: "push" },
+		{ viewport: PHONE, name: "phone", between: "replace" },
+	]) {
+		it(`uses the ${name} history rules for an exact destination`, async () => {
+			const page = await componentPage({ builtIns: [], viewport });
+			const start = openView(FRESH_AREA, X, { focus: true, focusedGroup: undefined });
+			const chat = groupOf(start.tree, TRANSCRIPT)!.paneGroup;
+			const sideGroup = groupOf(start.tree, paneOfView(X))!.paneGroup;
+			const moved: { readonly piece: readonly string[]; readonly how: "push" | "replace" }[] = [];
+			const placed: PaneId[] = [];
+			let moves: AreaMoves | undefined;
+			function AreaAt() {
+				const [piece, setPiece] = useState<readonly string[]>([]);
+				const route = useHostedRoute(codingRoute, piece, (next, how) => {
+					moved.push({ piece: next, how });
+					setPiece(next);
+				});
+				const area = useState(start);
+				const now = useAreaMoves(route, ENTRIES, area, undefined, ({ tree, view }) => {
+					const pane = paneOfView(view);
+					placed.push(pane);
+					return groupOf(tree, pane === paneOfView(Y) ? paneOfView(X) : TRANSCRIPT);
+				});
+				useEffect(() => {
+					moves = now;
+				}, [now]);
+				return null;
+			}
+			page.render(<AreaAt />);
+			await waitFor(() => assert.equal(moves?.focused, TRANSCRIPT));
+			const a = paneOfView(Z);
+			const b = paneOfView({ ...Z, piece: ["b"] });
+			const c = paneOfView({ ...Z, piece: ["c"] });
+			const y = paneOfView(Y);
+			moves!.side.open(Z_TOKEN, "a", { pending: true });
+			await waitFor(() => assert.equal(moves?.focused, a));
+			assert.equal(groupOf(moves!.grid.tree, a)?.paneGroup, chat);
+			moves!.side.open(Z_TOKEN, "b", { pending: true });
+			await waitFor(() => assert.equal(moves?.focused, b));
+			assert.equal(moves!.grid.views[a], undefined, "the focused preview was replaced");
+			moves!.side.open({ part: Y.part } as SidePartToken<undefined>);
+			await waitFor(() => assert.equal(moves?.focused, y));
+			assert.equal(groupOf(moves!.grid.tree, y)?.paneGroup, sideGroup);
+			moves!.side.open(Z_TOKEN, "b", { focus: false, pending: true });
+			moves!.side.open(Z_TOKEN, "c", { focus: false, pending: true });
+			await waitFor(() => assert.ok(moves?.grid.views[c] !== undefined));
+			assert.equal(groupOf(moves!.grid.tree, c)?.paneGroup, chat);
+			assert.equal(moves!.focused, y, "the background open leaves focus alone");
+			assert.deepEqual(placed, [a, b, y, c], "no destination requested on the reopen");
+			assert.deepEqual(moved, [
+				{ piece: ["~side", Z.part, "a"], how: "push" },
+				{ piece: ["~side", Z.part, "b"], how: "replace" },
+				{ piece: ["~side", Y.part], how: between },
+			]);
+		});
+	}
 
 	it("adds an entry picked from a group's + menu placed from that group in a step, else where its placement says", async () => {
 		stored = FRESH_AREA;
