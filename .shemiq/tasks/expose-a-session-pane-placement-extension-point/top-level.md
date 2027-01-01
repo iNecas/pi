@@ -49,8 +49,9 @@ Add an extension point to allow customizing pane placement. It should not be lim
 ## Current status
 
 - Coding captures the pre-open inputs with the source pane separate from focus. All three open paths were verified on the dev Pi. The temporary popup stays in the development diff until the final cleanup task.
-- Coding can open a new view into a supplied group. Tests verify tab, preview, fallback, and history behavior. Only tests supply a destination; ordinary placement is unchanged.
-- The registry and switchable policy are still pending.
+- Coding can open a new view into a supplied group. Tests verify tab, preview, fallback, and history behavior.
+- The public registry is connected in Coding and in its placed `SessionFrame`, with a checked plugin-author recipe. No built-in policy is active, so placement still uses its existing defaults.
+- The switchable policy and development cleanup remain pending.
 
 ## Tasks
 
@@ -77,8 +78,8 @@ The trace did not change `openView` or add a destination override.
 ### Connect the Coding placement registry
 :::shemiq
 type: task
-status: new
-uuid: f69af576-2a25-4f56-8609-9794f4df4a3f
+source: ./connect-the-coding-placement-registry.md
+status: done
 :::
 
 Connect the verified open inputs and group targeting through the public registry, with validation, fallback, and a checked author recipe.
@@ -94,6 +95,8 @@ uuid: f45b2800-69ab-461d-937d-eebe622782a0
 
 Ship the default-on example plugin and verify the full workflow with it enabled and disabled.
 
+Contribute to `SessionPanePlacements`; Coding reads the current registry at each eligible open. The live switch check remains with this task.
+
 ### Cleanup: remove development tools and stubs
 :::shemiq
 type: task
@@ -102,3 +105,5 @@ uuid: e372a7a5-eb5a-4c96-af80-d40a0f08e1b7
 :::
 
 Before shipping, remove the temporary Open trace popup, its frame-local snapshot and debug-only wiring, and any remaining development-only tools or stubs added for pane-placement verification. Retain the internal open-input capture, the regression tests, and the shipped registry and policy. Verify that no development control, setting, or enablement path remains.
+
+The frame now passes both the trace callback and the registry resolver to `useAreaMoves`; remove only the trace callback.

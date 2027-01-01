@@ -2,20 +2,21 @@
 
 Each recipe is a task: how, the code, the rules that bite, a test, and where to read more. Read them by heading;
 [`plugins.md`](plugins.md), [`things.md`](things.md) and the other area docs keep the rules, and
-[`target-api.md`](target-api.md) is the design. The code is ten small plugins in [`recipes/`](recipes/): `rc-counter`
+[`target-api.md`](target-api.md) is the design. The code is in [`recipes/`](recipes/): `rc-counter`
 (the smallest whole plugin: a kind with a view), `rc-pad` (a text people and agents edit at once), `rc-tally` (a kind:
 a number people and agents count up), `rc-team`
 (workspace kinds, apps and the page), `rc-gauge` (an interface), `rc-desk` (a place kind whose folder people with
 Read on a machine reach), `rc-runs` (a plugin's parts of the chat), `rc-ops` (server code and people driving a real
 server), `rc-dice` (tools for the agents, a switch per tool), `rc-approvals` (a gate a person answers: bash rules
-and approvals) and `rc-scratch` (a folder per session, removed when the session is archived or removed). Every block below is an excerpt from those checked files,
+and approvals), `rc-scratch` (a folder per session, removed when the session is archived or removed), and `rc-placement`
+(a placement policy for one session side part). Every block below is an excerpt from those checked files,
 with the imports it uses; `cd apps/roam && npm run check` type-checks them and `npm run test:recipes` runs their tests
 (`rc-pad` has none of its own: its tests are the base's, named in its section).
 They aren't installed: copy one into a plugin root (its own repository: one plugin, no `package.json` needed
 without dependencies), or into `apps/roam/plugins/<name>/` (fixing its relative test imports), and rename. Every name they
 declare is their plugin name's (`acme.counter`, `acme.tally`, `acme.team`, `acme.gauge`, `acme.desk`, `acme.runs`,
-`acme.ops`, `acme.dice`, `acme.approvals`, `acme.scratch`), made by
-their maker in `plugin.ts` (`counterPlugin`, `tallyPlugin`, `teamPlugin`, `gaugePlugin`, `deskPlugin`, `runsPlugin`, `dicePlugin`, `approvalsPlugin`, `scratchPlugin`; [target-api.md](target-api.md)
+`acme.ops`, `acme.dice`, `acme.approvals`, `acme.scratch`, `acme.placement`), made by
+their maker in `plugin.ts` (`counterPlugin`, `tallyPlugin`, `teamPlugin`, `gaugePlugin`, `deskPlugin`, `runsPlugin`, `dicePlugin`, `approvalsPlugin`, `scratchPlugin`, `placementPlugin`; [target-api.md](target-api.md)
 §2 "Names"): when you copy one, rename it in `plugin(...)` and in `plugin.json`'s `name` alike (`pi-roam plugin check`
 refuses a maker naming another plugin than its manifest). Or start from `pi-roam plugin new`, which writes
 `rc-counter` renamed for your plugin into a repository of its own ([writing-plugins.md](writing-plugins.md)).
@@ -1348,7 +1349,48 @@ self.contribute(SessionParts, [
   handler focuses the entry's pane first, and Back from the open skips the view shown before.
 
 See: target [§18](target-api.md#18-reusing-built-ins) (`SessionParts`),
-[§20](target-api.md#20-writing-an-app-the-coding-app) ("The session frame", "The session's area").
+[§20](target-api.md#20-writing-an-app-the-coding-app) ("The session frame", "The session's area"). To steer a new
+`SessionSide.open` in Coding's frame, see [choosing where a new session tab opens](#i-want-to-choose-where-a-new-session-tab-opens).
+
+### I want to choose where a new session tab opens
+
+Contribute one array of policies to `SessionPanePlacements` from your web facet. This example only handles the Steps
+side part and chooses the first group Coding offers. Return `undefined` to let the next policy try.
+
+```tsx
+// rc-placement/web.tsx
+import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { SessionPanePlacements } from "@earendil-works/pi-roam/v1/web/coding";
+import { StepsPane } from "@earendil-works/pi-roam/v1/web/transcript";
+import { placementPlugin } from "./plugin.ts";
+
+export default defineFacet((_host, self) => {
+	self.contribute(SessionPanePlacements, [
+		{
+			id: placementPlugin.id("steps-first-group"),
+			choose: ({ view, eligibleGroups }) =>
+				view.kind === "part" && view.part === StepsPane.part ? eligibleGroups[0] : undefined,
+		},
+	]);
+});
+```
+
+- Coding calls policies for a new view requested through `SessionSide.open`, including background opens, both in
+  Coding and in its `SessionFrame` placed by another app. Reopens, **+** picks, Back, reload, and deep links bypass
+  policies. Apps with their own session area do not use this registry.
+- `choose` is synchronous and read-only. It sees `tree` (including stored tabs the frame does not render), `view`
+  (the side part or thing ID, not its payload), `source` (if the initiating pane is still in the tree), `focused`
+  (focus at the time of the open), the effective `focus` and `pending` flags, and `eligibleGroups` in tree order.
+  Use `focused` as a reference if there's no `source`. A delayed open retains its source but reads the tree and
+  focus when it opens. Do not edit the tree or initiate another open in `choose`.
+- Coding tries policies in plugin order, then array order, and uses the first offered group returned. It reports
+  duplicate IDs, throws, and unoffered destinations. With no valid answer, the usual `SidePlacement` rule runs.
+  A group qualifies if it has a renderable tab and a background preview would not replace the focused tab.
+  Phone presentation and zoom don't change eligibility. Coding still owns admission, tabs, previews, focus,
+  history, and storage. A policy cannot create a split or move an open tab.
+
+The checked example is in [`recipes/rc-placement/`](recipes/rc-placement/). See also the
+[Coding extension index](ui-extension-points.md#the-coding-app-v1webcoding).
 
 ### I want files of a type shown my way
 

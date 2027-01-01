@@ -3,6 +3,7 @@
 // swapped through `Components`.
 
 import type { SessionPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import type { AreaView } from "./area-grid.ts";
 
 /** A header item of `SessionParts`. */
 export type HeaderPart = Extract<SessionPart, { readonly slot: "header" }>;
@@ -35,4 +36,14 @@ export function frameParts(entries: readonly SessionPart[]): FrameParts {
 		}
 	}
 	return { header, side, menu };
+}
+
+/** A stored view's side entry, if the frame has a registration for it. */
+export function sideEntryOf(view: AreaView | undefined, entries: readonly SidePart[]): SidePart | undefined {
+	return view?.kind === "part" ? entries.find((entry) => entry.part === view.part) : undefined;
+}
+
+/** Things render even without available content; a side view needs its registered entry. */
+export function rendersView(view: AreaView | undefined, entry: SidePart | undefined): boolean {
+	return view?.kind === "thing" || entry !== undefined;
 }

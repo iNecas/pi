@@ -35,6 +35,7 @@ import {
 	RailView,
 	SessionFrame,
 	SessionHere,
+	SessionPanePlacements,
 	SessionStripView,
 	StartComposer,
 } from "./contract.web.ts";
@@ -51,7 +52,7 @@ import { RailRowViewImpl } from "./rail-row-view.tsx";
 import { SearchSection } from "./rail-search.tsx";
 import { ArchiveSection, PlacesSection } from "./rail-sections.tsx";
 import { RailViewImpl } from "./rail-view.tsx";
-import { composeActions, composeRows, composeSections } from "./registries.ts";
+import { composeActions, composePlacements, composeRows, composeSections } from "./registries.ts";
 import { CodingScreenTitleImpl } from "./screen-title.tsx";
 import { PlacedSessionFrame } from "./session-frame.tsx";
 import { SessionHere as SessionHereImpl } from "./session-here.tsx";
@@ -63,6 +64,7 @@ export default defineFacet((host, self) => {
 	host.serve(CodingRailSections, { compose: composeSections });
 	host.serve(CodingRailRows, { compose: composeRows });
 	host.serve(CodingRailActions, { compose: composeActions });
+	host.serve(SessionPanePlacements, { compose: composePlacements });
 	workspacePage(self, Project, {
 		title: messages.message("project"),
 		icon: FolderIcon,

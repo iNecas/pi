@@ -110,14 +110,15 @@ export type OpenInputs = {
 
 /**
  * The moves of the session's area over the app's `route`, the registry's side `entries`, and the area as stored.
- * `destinationFor` may supply an eligible group from the captured tree for a new `SessionSide.open` view.
+ * `destinationFor` may supply an eligible group from the captured tree for a new `SessionSide.open` view. It gets
+ * the stored views from the same grid, including writes made before the frame's next render.
  */
 export function useAreaMoves(
 	route: ViewRoute<CodingRoute>,
 	entries: readonly SidePart[],
 	[stored, setStored]: StoredArea,
 	onOpen?: (inputs: OpenInputs) => void,
-	destinationFor?: (inputs: OpenInputs) => PaneGroup | undefined,
+	destinationFor?: (inputs: OpenInputs, views: AreaGrid["views"]) => PaneGroup | undefined,
 ): AreaMoves {
 	const narrow = useNarrowViewport();
 	const asked = focusOfRoute(route, entries);
@@ -234,7 +235,7 @@ type Latest = {
 	readonly narrow: boolean;
 	readonly entries: readonly SidePart[];
 	readonly onOpen: ((inputs: OpenInputs) => void) | undefined;
-	readonly destinationFor: ((inputs: OpenInputs) => PaneGroup | undefined) | undefined;
+	readonly destinationFor: ((inputs: OpenInputs, views: AreaGrid["views"]) => PaneGroup | undefined) | undefined;
 };
 
 /** The area's actions over what `latest` holds at each call (see `AreaActions`). */
@@ -328,7 +329,7 @@ function openIn(
 			pending,
 		};
 		onOpen?.(inputs);
-		if (!inputs.alreadyOpen) destination = destinationFor?.(inputs);
+		if (!inputs.alreadyOpen) destination = destinationFor?.(inputs, grid.views);
 	}
 	const focusedGroup = groupOf(grid.tree, focused)?.paneGroup;
 	const next = openView(grid, view, {

@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "acme.placement",
+	"version": "1.0.0",
+	"title": "Steps placement",
+	"description": "Opens new Steps tabs in the first eligible pane group."
+}

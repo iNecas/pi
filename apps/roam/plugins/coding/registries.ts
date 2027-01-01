@@ -1,9 +1,9 @@
 // How the coding app's registries compose (target §19, §20); pure, so it is one test.
-// Sections and actions sort by `order`, ties in plugin order; a section's part, an action's id or a row look's kind two
-// contributions name is reported and the first in plugin order kept.
+// Sections and actions sort by `order`, ties in plugin order. Placement policies stay in plugin and array order.
+// A name two contributions share is reported and the first in plugin order kept.
 
 import type { ComposeContext, KindName, RegistryTable } from "@earendil-works/pi-roam/v1";
-import type { CodingRailRow, CodingRailSection, RailAction } from "./contract.web.ts";
+import type { CodingRailRow, CodingRailSection, RailAction, SessionPanePlacementPolicy } from "./contract.web.ts";
 
 /** The rail's sections (see the file's head). */
 export function composeSections(
@@ -36,15 +36,29 @@ export function composeRows(
 	return new Map([...byKind].map(([kind, { row }]) => [kind, row]));
 }
 
-/**
- * Every contribution's entries in plugin order, a repeated name (`nameOf`) reported and dropped, then sorted by `order`
- * (a stable sort keeps plugin order among ties).
- */
+/** The session pane placement policies in plugin and array order. */
+export function composePlacements(
+	table: RegistryTable<readonly SessionPanePlacementPolicy[]>,
+	{ report }: ComposeContext,
+): readonly SessionPanePlacementPolicy[] {
+	return named(table, (policy) => policy.id, report);
+}
+
+/** A stable sort by `order` keeps plugin order among ties. */
 function ordered<T extends { readonly order: number }>(
 	table: RegistryTable<readonly T[]>,
 	nameOf: (entry: T) => string,
 	report: ComposeContext["report"],
 ): readonly T[] {
+	return named(table, nameOf, report).sort((a, b) => a.order - b.order);
+}
+
+/** Every contribution's entries in plugin order, a repeated name (`nameOf`) reported and dropped. */
+function named<T>(
+	table: RegistryTable<readonly T[]>,
+	nameOf: (entry: T) => string,
+	report: ComposeContext["report"],
+): T[] {
 	const byName = new Map<string, { readonly entry: T; readonly plugin: string }>();
 	for (const { value, plugin } of table)
 		for (const entry of value) {
@@ -53,5 +67,5 @@ function ordered<T extends { readonly order: number }>(
 			if (taken === undefined) byName.set(name, { entry, plugin });
 			else report({ message: `"${name}" is contributed twice`, plugins: [taken.plugin, plugin] });
 		}
-	return [...byName.values()].map(({ entry }) => entry).sort((a, b) => a.order - b.order);
+	return [...byName.values()].map(({ entry }) => entry);
 }

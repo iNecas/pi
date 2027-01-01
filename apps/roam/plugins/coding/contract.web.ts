@@ -1,5 +1,5 @@
 // The coding app's own registries and view tokens (`@earendil-works/pi-roam/v1/web/coding`, target §19, §20).
-// Page-only: entries carry components. The rail's look is component tokens that only render a model (the rail's
+// The rail's look is component tokens that only render a model (the rail's
 // headless `rail-model.ts`, the foot's `rail-foot.tsx`), so every rule lives in the model; a plugin replaces one
 // through `Components`, the first declared replacement in plugin order winning. The start composer, the session frame
 // and its who-is-here chip are tokens too, so another app starts and shows sessions the way the coding app does.
@@ -15,11 +15,12 @@ import type {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { type Links, type PreHold, plugin, type Target } from "@earendil-works/pi-roam/v1/web";
+import type { PaneGroupId, PaneId, PaneNode } from "@earendil-works/pi-roam/v1/web/layout";
 import type { ComponentType } from "react";
 import { codingPlugin } from "./plugin.ts";
 import type { RailFootModel } from "./rail-foot.tsx";
 import type { RailModel } from "./rail-model.ts";
-import type { SessionTabs } from "./session-tabs.ts";
+import type { SessionTabPick, SessionTabs } from "./session-tabs.ts";
 
 export { type DrawerSwipe, useDrawerSwipe } from "./drawer-swipe.ts";
 export type { RailFootFrame, RailFootModel } from "./rail-foot.tsx";
@@ -179,6 +180,37 @@ export const CodingRailRows = codingPlugin.registry<readonly CodingRailRow[], Re
 export const CodingRailActions = codingPlugin.registry<readonly RailAction[], readonly RailAction[]>("rail-actions", {
 	version: 1,
 });
+
+/** The read-only state of Coding's session area just before a new `SessionSide.open`. */
+export type SessionPanePlacementContext = {
+	/** The current tree, including stored tabs the frame does not render. */
+	readonly tree: PaneNode;
+	/** The originating pane if it's still in the tree. Use `focused` as a reference if absent. */
+	readonly source: PaneId | undefined;
+	/** The focused pane at the time of the open. */
+	readonly focused: PaneId;
+	/** The side part or thing ID, without its route piece or payload. */
+	readonly view: SessionTabPick;
+	/** Effective focus and preview flags, as in `SessionSide.open`. */
+	readonly focus: boolean;
+	readonly pending: boolean;
+	/** The groups Coding can open into, in tree order. */
+	readonly eligibleGroups: readonly PaneGroupId[];
+};
+
+/** A synchronous placement choice. Don't mutate the context or initiate another open. */
+export type SessionPanePlacementPolicy = {
+	/** A plugin-namespaced id, such as `myPlugin.id("placement")`. */
+	readonly id: string;
+	/** Return an offered group id or `undefined` to decline. */
+	readonly choose: (context: SessionPanePlacementContext) => PaneGroupId | undefined;
+};
+
+/** One array per web facet, in plugin then array order; duplicate ids are reported and the first kept. */
+export const SessionPanePlacements = codingPlugin.registry<
+	readonly SessionPanePlacementPolicy[],
+	readonly SessionPanePlacementPolicy[]
+>("session-pane-placements", { version: 1 });
 
 /** The coding app's web maker: its component tokens. */
 const codingWeb = plugin("pi.coding");

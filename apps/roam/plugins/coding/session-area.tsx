@@ -47,7 +47,7 @@ import type { AreaActions, AreaMoves } from "./area-moves.ts";
 import styles from "./coding.module.css";
 import { messages } from "./messages.ts";
 import { SessionOpeners } from "./session-openers.tsx";
-import type { SidePart } from "./session-parts.ts";
+import { rendersView, type SidePart, sideEntryOf } from "./session-parts.ts";
 import { SessionSettingsPart } from "./session-settings-route.ts";
 import { SessionStrip } from "./session-strip.tsx";
 import { SessionTabsProvider, useSessionTabsOf } from "./session-tabs.ts";
@@ -97,7 +97,7 @@ export const SessionArea = memo(function SessionArea({
 			viewEntries(grid).map(([pane, view]) => ({
 				pane,
 				view,
-				entry: view.kind === "part" ? entries.find((each) => each.part === view.part) : undefined,
+				entry: sideEntryOf(view, entries),
 			})),
 		[grid, entries],
 	);
@@ -114,7 +114,7 @@ export const SessionArea = memo(function SessionArea({
 				),
 			},
 			...views.flatMap(({ pane, view, entry }): Pane[] => {
-				if (view.kind === "part" && entry === undefined) return [];
+				if (!rendersView(view, entry)) return [];
 				return [
 					{
 						pane,
