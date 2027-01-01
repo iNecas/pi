@@ -1,9 +1,9 @@
 // How the coding app's registries compose (target §19, §20); pure, so it is one test.
-// Sections and actions sort by `order`, ties in plugin order. Placement policies stay in plugin and array order.
+// Sections and actions sort by `order`, ties in plugin order. View placement policies stay in plugin and array order.
 // A name two contributions share is reported and the first in plugin order kept.
 
 import type { ComposeContext, KindName, RegistryTable } from "@earendil-works/pi-roam/v1";
-import type { CodingRailRow, CodingRailSection, RailAction, SessionPanePlacementPolicy } from "./contract.web.ts";
+import type { CodingRailRow, CodingRailSection, RailAction, ViewPlacementPolicy } from "./contract.web.ts";
 
 /** The rail's sections (see the file's head). */
 export function composeSections(
@@ -36,11 +36,11 @@ export function composeRows(
 	return new Map([...byKind].map(([kind, { row }]) => [kind, row]));
 }
 
-/** The session pane placement policies in plugin and array order. */
-export function composePlacements(
-	table: RegistryTable<readonly SessionPanePlacementPolicy[]>,
+/** The view placement policies in plugin and array order. */
+export function composeViewPlacement(
+	table: RegistryTable<readonly ViewPlacementPolicy[]>,
 	{ report }: ComposeContext,
-): readonly SessionPanePlacementPolicy[] {
+): readonly ViewPlacementPolicy[] {
 	return named(table, (policy) => policy.id, report);
 }
 

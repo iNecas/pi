@@ -73,7 +73,7 @@ import { type AreaGrid, Areas, type StoredArea } from "./area-grid.ts";
 import { type OpenInputs, useAreaMoves } from "./area-moves.ts";
 import styles from "./coding.module.css";
 import { SessionPinCommands } from "./commands.tsx";
-import { type SessionFrameProps, SessionHere, SessionPanePlacements } from "./contract.web.ts";
+import { type SessionFrameProps, SessionHere, ViewPlacement } from "./contract.web.ts";
 import { SidePanelCommand } from "./pane-commands.tsx";
 import { SessionTitle } from "./screen-title.tsx";
 import { SessionArea } from "./session-area.tsx";
@@ -81,11 +81,11 @@ import { SessionElevated } from "./session-elevated.tsx";
 import { SessionHeader } from "./session-header.tsx";
 import { SessionOpenTrace } from "./session-open-trace.tsx";
 import { SessionOpeners } from "./session-openers.tsx";
-import { choosePaneDestination } from "./session-pane-placement.ts";
 import { type FrameParts, frameParts } from "./session-parts.ts";
 import { sessionSettingsPart } from "./session-settings.tsx";
 import { SessionThings, useSessionThings } from "./session-things.tsx";
 import { useShownThings } from "./shown-things.ts";
+import { chooseViewDestination } from "./view-placement.ts";
 
 /** Where the frame is drawn: in the coding app, or placed by another app, which gives it its header. */
 const FramePlace = createContext<"app" | "placed">("app");
@@ -227,13 +227,7 @@ const FrameBody = memo(function FrameBody({
 	const host = useHost();
 	const destinationFor = useCallback(
 		(inputs: OpenInputs, views: AreaGrid["views"]) =>
-			choosePaneDestination(
-				inputs,
-				views,
-				parts.side,
-				host.usableRegistry(SessionPanePlacements)?.value,
-				reportError,
-			),
+			chooseViewDestination(inputs, views, parts.side, host.usableRegistry(ViewPlacement)?.value, reportError),
 		[host, parts.side],
 	);
 	const moves = useAreaMoves(route, parts.side, area, SHOW_OPEN_TRACE ? setOpenInputs : undefined, destinationFor);

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { SessionPanePlacementContext } from "@earendil-works/pi-roam/v1/web/coding";
+import type { ViewPlacementContext } from "@earendil-works/pi-roam/v1/web/coding";
 import { groupOf, type PaneId, paneTree, splitPane } from "@earendil-works/pi-roam/v1/web/layout";
 import { chooseOtherGroup } from "../placement.ts";
 
@@ -16,7 +16,7 @@ const tree = splitPane(splitPane(start, C, start.paneGroup, "right"), B, start.p
 const a = start.paneGroup;
 const b = groupOf(tree, B)!.paneGroup;
 const c = groupOf(tree, C)!.paneGroup;
-const open: SessionPanePlacementContext = {
+const open: ViewPlacementContext = {
 	tree,
 	source: B,
 	focused: A,

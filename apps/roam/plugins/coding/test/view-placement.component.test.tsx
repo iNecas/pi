@@ -1,11 +1,11 @@
-// A page facet uses the public placement registry in both shared session frames. A declined open still uses the side part's hint.
+// A page facet uses the public view placement registry in both shared session frames. A declined open still uses the side part's hint.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { defineFacet, plugin, Translations } from "@earendil-works/pi-roam/v1";
 import { DESKTOP } from "@earendil-works/pi-roam/v1/testing";
 import { Components, componentOf, FolderIcon, plugin as webPlugin } from "@earendil-works/pi-roam/v1/web";
-import { SessionPanePlacements } from "@earendil-works/pi-roam/v1/web/coding";
+import { ViewPlacement } from "@earendil-works/pi-roam/v1/web/coding";
 import { SessionParts, sidePart, Transcript, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { at, codingPage } from "../../../test/coding-page.tsx";
 import codingFrameProbe from "../../../test/plugins/coding-frame-probe/web.tsx";
@@ -51,7 +51,7 @@ const placement = defineFacet((_host, self) => {
 			placement: "below",
 		}),
 	]);
-	self.contribute(SessionPanePlacements, [
+	self.contribute(ViewPlacement, [
 		{
 			id: placementPlugin.id("choose"),
 			choose: ({ view, eligibleGroups }) =>
@@ -61,7 +61,7 @@ const placement = defineFacet((_host, self) => {
 });
 
 for (const placed of [false, true]) {
-	it(`uses placement and fallback in ${placed ? "a placed SessionFrame" : "the Coding app"}`, async () => {
+	it(`uses view placement and fallback in ${placed ? "a placed SessionFrame" : "the Coding app"}`, async () => {
 		const { page, deployFix } = await codingPage(
 			{
 				viewport: DESKTOP,

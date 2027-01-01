@@ -3,4 +3,4 @@
 import { plugin } from "@earendil-works/pi-roam/v1";
 
 /** The maker of the plugin's names. */
-export const twoPanePolicyPlugin = plugin("pi.two-pane-policy");
+export const twoPaneViewPlacementPlugin = plugin("pi.two-pane-policy");

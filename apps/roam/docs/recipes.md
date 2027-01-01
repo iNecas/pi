@@ -1354,18 +1354,18 @@ See: target [§18](target-api.md#18-reusing-built-ins) (`SessionParts`),
 
 ### I want to choose where a new session tab opens
 
-Contribute one array of policies to `SessionPanePlacements` from your web facet. This example only handles the Steps
+Contribute one array of policies to `ViewPlacement` from your web facet. This example only handles the Steps
 side part and chooses the first group Coding offers. Return `undefined` to let the next policy try.
 
 ```tsx
 // rc-placement/web.tsx
 import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { SessionPanePlacements } from "@earendil-works/pi-roam/v1/web/coding";
+import { ViewPlacement } from "@earendil-works/pi-roam/v1/web/coding";
 import { StepsPane } from "@earendil-works/pi-roam/v1/web/transcript";
 import { placementPlugin } from "./plugin.ts";
 
 export default defineFacet((_host, self) => {
-	self.contribute(SessionPanePlacements, [
+	self.contribute(ViewPlacement, [
 		{
 			id: placementPlugin.id("steps-first-group"),
 			choose: ({ view, eligibleGroups }) =>

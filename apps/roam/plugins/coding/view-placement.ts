@@ -3,15 +3,15 @@
 import { groupsOf, type PaneGroup } from "@earendil-works/pi-roam/v1/web/layout";
 import { type AreaGrid, TRANSCRIPT } from "./area-grid.ts";
 import type { OpenInputs } from "./area-moves.ts";
-import type { SessionPanePlacementContext, SessionPanePlacementPolicy } from "./contract.web.ts";
+import type { ViewPlacementContext, ViewPlacementPolicy } from "./contract.web.ts";
 import { rendersView, type SidePart, sideEntryOf } from "./session-parts.ts";
 
 /** Offers and validates the same set of groups, returning the first eligible group a policy chooses. */
-export function choosePaneDestination(
+export function chooseViewDestination(
 	{ tree, source, focused, view, focus, pending }: OpenInputs,
 	views: AreaGrid["views"],
 	entries: readonly SidePart[],
-	policies: readonly SessionPanePlacementPolicy[] | undefined,
+	policies: readonly ViewPlacementPolicy[] | undefined,
 	report: (what: string, reason: string) => void,
 ): PaneGroup | undefined {
 	if (policies === undefined || policies.length === 0) return undefined;
@@ -25,7 +25,7 @@ export function choosePaneDestination(
 			}),
 	);
 	if (eligible.length === 0) return undefined;
-	const context: SessionPanePlacementContext = {
+	const context: ViewPlacementContext = {
 		tree,
 		source,
 		focused,
@@ -35,18 +35,18 @@ export function choosePaneDestination(
 		eligibleGroups: eligible.map((group) => group.paneGroup),
 	};
 	for (const policy of policies) {
-		let id: ReturnType<SessionPanePlacementPolicy["choose"]>;
+		let id: ReturnType<ViewPlacementPolicy["choose"]>;
 		try {
 			id = policy.choose(context);
 		} catch {
 			// A thrown value could contain the open context. Report only the policy and failure.
-			report(`pi.coding: session pane placement "${policy.id}"`, "choose threw");
+			report(`pi.coding: view placement "${policy.id}"`, "choose threw");
 			continue;
 		}
 		if (id === undefined) continue;
 		const group = eligible.find((group) => group.paneGroup === id);
 		if (group !== undefined) return group;
-		report(`pi.coding: session pane placement "${policy.id}"`, "choose returned an ineligible group");
+		report(`pi.coding: view placement "${policy.id}"`, "choose returned an ineligible group");
 	}
 	return undefined;
 }

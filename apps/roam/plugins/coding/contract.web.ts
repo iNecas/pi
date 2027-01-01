@@ -182,7 +182,7 @@ export const CodingRailActions = codingPlugin.registry<readonly RailAction[], re
 });
 
 /** The read-only state of Coding's session area just before a new `SessionSide.open`. */
-export type SessionPanePlacementContext = {
+export type ViewPlacementContext = {
 	/** The current tree, including stored tabs the frame does not render. */
 	readonly tree: PaneNode;
 	/** The originating pane if it's still in the tree. Use `focused` as a reference if absent. */
@@ -199,18 +199,18 @@ export type SessionPanePlacementContext = {
 };
 
 /** A synchronous placement choice. Don't mutate the context or initiate another open. */
-export type SessionPanePlacementPolicy = {
+export type ViewPlacementPolicy = {
 	/** A plugin-namespaced id, such as `myPlugin.id("placement")`. */
 	readonly id: string;
 	/** Return an offered group id or `undefined` to decline. */
-	readonly choose: (context: SessionPanePlacementContext) => PaneGroupId | undefined;
+	readonly choose: (context: ViewPlacementContext) => PaneGroupId | undefined;
 };
 
 /** One array per web facet, in plugin then array order; duplicate ids are reported and the first kept. */
-export const SessionPanePlacements = codingPlugin.registry<
-	readonly SessionPanePlacementPolicy[],
-	readonly SessionPanePlacementPolicy[]
->("session-pane-placements", { version: 1 });
+export const ViewPlacement = codingPlugin.registry<readonly ViewPlacementPolicy[], readonly ViewPlacementPolicy[]>(
+	"view-placement",
+	{ version: 1 },
+);
 
 /** The coding app's web maker: its component tokens. */
 const codingWeb = plugin("pi.coding");

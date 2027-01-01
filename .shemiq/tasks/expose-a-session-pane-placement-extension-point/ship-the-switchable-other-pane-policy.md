@@ -8,7 +8,7 @@ uuid: 15125cfd-5cb7-4315-8be6-6f7250c99553
 
 ## Context
 
-- Coding's shared session frame already uses `SessionPanePlacements` (`@earendil-works/pi-roam/v1/web/coding`), including when another app places `SessionFrame`. Coding reads the current registry at each eligible open. Until now no built-in policy has been active.
+- Coding's shared session frame already uses `ViewPlacement` (`@earendil-works/pi-roam/v1/web/coding`), including when another app places `SessionFrame`. Coding reads the current registry at each eligible open. Until now no built-in policy has been active.
 - Reuse the two groups people have arranged rather than creating another split for a new view. The policy works with any group count; it does not enforce a two-group layout.
 
 ## Approved behavior

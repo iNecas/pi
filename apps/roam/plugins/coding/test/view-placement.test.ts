@@ -6,10 +6,10 @@ import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { groupOf, zoomPane } from "@earendil-works/pi-roam/v1/web/layout";
 import { type AreaView, FRESH_AREA, openView, paneOfView, TRANSCRIPT } from "../area-grid.ts";
 import type { OpenInputs } from "../area-moves.ts";
-import type { SessionPanePlacementContext, SessionPanePlacementPolicy } from "../contract.web.ts";
+import type { ViewPlacementContext, ViewPlacementPolicy } from "../contract.web.ts";
 import { messages } from "../messages.ts";
-import { choosePaneDestination } from "../session-pane-placement.ts";
 import type { SidePart } from "../session-parts.ts";
+import { chooseViewDestination } from "../view-placement.ts";
 
 const VIEW = { kind: "part", part: "test.opened", tabs: "each", piece: ["not for the policy"] } as const;
 const CHAT = groupOf(FRESH_AREA.tree, TRANSCRIPT)!;
@@ -46,13 +46,13 @@ const below = (grid: typeof FRESH_AREA, view: AreaView) =>
 
 const unexpectedReport = (what: string, reason: string) => assert.fail(`${what}: ${reason}`);
 
-describe("session pane placement", () => {
+describe("view placement", () => {
 	it("tries each policy once until a valid answer, with only view identity and value-free diagnostics", () => {
 		const called: string[] = [];
-		const offered: SessionPanePlacementContext[] = [];
+		const offered: ViewPlacementContext[] = [];
 		const reports: [string, string][] = [];
 		const other = groupOf(below(FRESH_AREA, HIDDEN).tree, paneOfView(HIDDEN))!;
-		const policies: SessionPanePlacementPolicy[] = [
+		const policies: ViewPlacementPolicy[] = [
 			{ id: "test.decline", choose: () => undefined },
 			{
 				id: "test.throw",
@@ -65,7 +65,7 @@ describe("session pane placement", () => {
 			{ id: "test.unused", choose: () => CHAT.paneGroup },
 		];
 		const traced = policies.map(
-			({ id, choose }): SessionPanePlacementPolicy => ({
+			({ id, choose }): ViewPlacementPolicy => ({
 				id,
 				choose: (context) => {
 					called.push(id);
@@ -74,7 +74,7 @@ describe("session pane placement", () => {
 				},
 			}),
 		);
-		const next = choosePaneDestination(INPUTS, {}, [], traced, (what, reason) => reports.push([what, reason]));
+		const next = chooseViewDestination(INPUTS, {}, [], traced, (what, reason) => reports.push([what, reason]));
 		assert.equal(next, FRESH_AREA.tree);
 		assert.deepEqual(called, ["test.decline", "test.throw", "test.invalid", "test.valid"]);
 		const expected = {
@@ -88,8 +88,8 @@ describe("session pane placement", () => {
 		};
 		assert.deepEqual(offered, [expected, expected, expected, expected]);
 		assert.deepEqual(reports, [
-			['pi.coding: session pane placement "test.throw"', "choose threw"],
-			['pi.coding: session pane placement "test.invalid"', "choose returned an ineligible group"],
+			['pi.coding: view placement "test.throw"', "choose threw"],
+			['pi.coding: view placement "test.invalid"', "choose returned an ineligible group"],
 		]);
 	});
 
@@ -101,9 +101,9 @@ describe("session pane placement", () => {
 		const hidden = groupOf(tree, paneOfView(HIDDEN))!;
 		const sideGroup = groupOf(tree, paneOfView(side))!;
 		const thingGroup = groupOf(tree, paneOfView(thing))!;
-		const offered: SessionPanePlacementContext[] = [];
+		const offered: ViewPlacementContext[] = [];
 		const reports: string[] = [];
-		const next = choosePaneDestination(
+		const next = chooseViewDestination(
 			{ ...INPUTS, tree },
 			views,
 			[REGISTERED],
@@ -124,7 +124,7 @@ describe("session pane placement", () => {
 			offered.map((context) => context.eligibleGroups),
 			[[CHAT.paneGroup, sideGroup.paneGroup, thingGroup.paneGroup]],
 		);
-		assert.deepEqual(reports, ['pi.coding: session pane placement "test.hidden"']);
+		assert.deepEqual(reports, ['pi.coding: view placement "test.hidden"']);
 	});
 
 	it("skips a focused preview's group only for a background preview, and calls nobody without a destination", () => {
@@ -136,8 +136,8 @@ describe("session pane placement", () => {
 		});
 		const thing = { kind: "thing", thing: ids.thing("background"), piece: ["not for the policy"] } as const;
 		const inputs = { ...INPUTS, tree, view: thing, source: undefined, focused: paneOfView(VIEW), pending: true };
-		const offered: SessionPanePlacementContext[] = [];
-		const policies: SessionPanePlacementPolicy[] = [
+		const offered: ViewPlacementContext[] = [];
+		const policies: ViewPlacementPolicy[] = [
 			{
 				id: "test.inspect",
 				choose: (context) => {
@@ -147,13 +147,13 @@ describe("session pane placement", () => {
 			},
 		];
 		assert.equal(
-			choosePaneDestination({ ...inputs, focus: false }, views, [], policies, unexpectedReport),
+			chooseViewDestination({ ...inputs, focus: false }, views, [], policies, unexpectedReport),
 			undefined,
 		);
 		assert.deepEqual(offered, []);
-		assert.equal(choosePaneDestination(inputs, views, [], policies, unexpectedReport), tree);
+		assert.equal(chooseViewDestination(inputs, views, [], policies, unexpectedReport), tree);
 		assert.equal(
-			choosePaneDestination({ ...inputs, focus: false, pending: false }, views, [], policies, unexpectedReport),
+			chooseViewDestination({ ...inputs, focus: false, pending: false }, views, [], policies, unexpectedReport),
 			tree,
 		);
 		assert.deepEqual(

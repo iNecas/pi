@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { RegistryConflict } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import type { CodingRailRow, CodingRailSection, RailAction, SessionPanePlacementPolicy } from "../contract.web.ts";
+import type { CodingRailRow, CodingRailSection, RailAction, ViewPlacementPolicy } from "../contract.web.ts";
 import { messages } from "../messages.ts";
-import { composeActions, composePlacements, composeRows, composeSections } from "../registries.ts";
+import { composeActions, composeRows, composeSections, composeViewPlacement } from "../registries.ts";
 
 /** A stand-in component. */
 const Stub = () => null;
@@ -78,13 +78,13 @@ describe("the coding app's registries", () => {
 		assert.equal(reported.length, 1);
 	});
 
-	it("keeps placement policies in plugin and array order, reporting and dropping a duplicate id", () => {
-		const policy = (id: string): SessionPanePlacementPolicy => ({ id, choose: () => undefined });
+	it("keeps view placement policies in plugin and array order, reporting and dropping a duplicate id", () => {
+		const policy = (id: string): ViewPlacementPolicy => ({ id, choose: () => undefined });
 		const first = policy("test.first");
 		const second = policy("test.second");
 		const last = policy("another.last");
 		const { reported, context } = reporting();
-		const composed = composePlacements(
+		const composed = composeViewPlacement(
 			table(["test", [first, second]], ["another", [policy(first.id), last]]),
 			context,
 		);

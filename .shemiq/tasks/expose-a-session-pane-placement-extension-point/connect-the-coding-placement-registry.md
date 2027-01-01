@@ -13,8 +13,8 @@ uuid: 9e743697-6222-4b0b-b32b-5887f988bec0
 
 ## Approved public contract
 
-- Export the version-1 `SessionPanePlacements` registry (`pi.coding.session-pane-placements`) and the `SessionPanePlacementPolicy` and `SessionPanePlacementContext` types from `@earendil-works/pi-roam/v1/web/coding`.
-- Each web facet contributes one array of policies. A policy has a read-only `id: string` (a plugin-namespaced ID, e.g. `myPlugin.id("placement")`) and `choose: (context: SessionPanePlacementContext) => PaneGroupId | undefined`. No registration helper or numeric priority. Follow Coding's named array registry pattern: Chord plugin order, then contribution array order; report duplicate IDs at composition and keep the first.
+- Export the version-1 `ViewPlacement` registry (`pi.coding.view-placement`) and the `ViewPlacementPolicy` and `ViewPlacementContext` types from `@earendil-works/pi-roam/v1/web/coding`. The approved rename does not change policy behavior or layout state.
+- Each web facet contributes one array of policies. A policy has a read-only `id: string` (a plugin-namespaced ID, e.g. `myPlugin.id("placement")`) and `choose: (context: ViewPlacementContext) => PaneGroupId | undefined`. No registration helper or numeric priority. Follow Coding's named array registry pattern: Chord plugin order, then contribution array order; report duplicate IDs at composition and keep the first.
 - The context has these read-only fields:
   - `tree: PaneNode`: the current pre-open tree, using Layout's existing read-only type. It may include stored tabs the frame does not render.
   - `source: PaneId | undefined`, `focused: PaneId`: the captured pane that issued the open, if it is still in the tree, and the pane focused at open time. A policy can use focus as its reference when source is absent.
@@ -44,7 +44,7 @@ uuid: 9e743697-6222-4b0b-b32b-5887f988bec0
 
 ## Implementation notes
 
-- Coding serves `SessionPanePlacements` and reads its current value on each new `SessionSide.open` in the shared frame. It reuses the captured source and tree, the renderer's tab eligibility rule, and the existing exact destination operation. No built-in policy is active; fallback and **Open trace** are unchanged.
+- Coding serves `ViewPlacement` and reads its current value on each new `SessionSide.open` in the shared frame. It reuses the captured source and tree, the renderer's tab eligibility rule, and the existing exact destination operation. No built-in policy is active; fallback and **Open trace** are unchanged.
 - The first eligible destination wins. Duplicate IDs, policy throws, and unoffered destinations are reported without attaching the open context. The checked author recipe uses the public contract for one side part.
 - 104 targeted Roam tests passed. The follow-up run passed 33 tests, including both shared-frame cases at 6× browser slowdown. Doc imports and Roam checks passed. Root `npm run check` remains blocked by unrelated `kimi-k2.7-code` type errors in two `packages/ai` tests.
 - Follow-up: [Two-pane view placement](ship-the-switchable-other-pane-policy.md) now contributes to the registry by default, without changing its contract or host rules.
