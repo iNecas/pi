@@ -9,7 +9,7 @@ a number people and agents count up), `rc-team`
 Read on a machine reach), `rc-runs` (a plugin's parts of the chat), `rc-ops` (server code and people driving a real
 server), `rc-dice` (tools for the agents, a switch per tool), `rc-approvals` (a gate a person answers: bash rules
 and approvals), `rc-scratch` (a folder per session, removed when the session is archived or removed), and `rc-placement`
-(a placement policy for one session side part). Every block below is an excerpt from those checked files,
+(a view placement policy for one session side part). Every block below is an excerpt from those checked files,
 with the imports it uses; `cd apps/roam && npm run check` type-checks them and `npm run test:recipes` runs their tests
 (`rc-pad` has none of its own: its tests are the base's, named in its section).
 They aren't installed: copy one into a plugin root (its own repository: one plugin, no `package.json` needed

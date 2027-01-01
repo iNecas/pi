@@ -252,6 +252,7 @@ first apply; a release records none, its code changes by an upgrade).
   fresh Pi's home, the Pi Roam intro, the app tiles and the first-start cards); `host-bridge` (the page's side of the channel to the desktop
   apps and the Radius shell, the script a page with no sign-in runs to tell its host, `signed-out.ts`, and the fixture
   every host's tests load, `spec/fixture/`); `coding` (the coding app and its workspace kinds);
+  `two-pane-policy` (reuses another pane group for new views opened in Coding's session frame);
   `debug` (Session Info: a session's pane with its worker's overview, a trace of its runs, the prompt
   and context in effect, its live tasks and every document and entry it stores);
   `translations` (the built-in plugins' catalogs in other languages, one folder per language).

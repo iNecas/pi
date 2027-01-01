@@ -2,7 +2,7 @@
 // `file-view.tsx`, the viewers, `spot.ts`; the world `files-world.ts`), what only a browser has: a pick from the "+"
 // after Chat's tab opens the Files pane beside it at the session's location (the "+" offers no File pane); on a desktop
 // a folder expands in place in the tree (no step); a file opens in the File pane (a push) as the pending tab (its title
-// in italics), in a group of its own beside the chat's, the Files pane staying in sight, the file the tree's current
+// in italics), in Chat's group with the default policy, the Files pane staying in sight, the file the tree's current
 // row; the next file takes the pending tab's place in place (a replace), Back landing on the Files pane; a double-click
 // on the tab keeps it, and the next file opens as a pending tab beside it, the kept file's flat view colored; the File
 // pane's foot stays in one place from file to file, also while one loads, and as the viewers switch; a text's lines
@@ -200,7 +200,7 @@ type FrameTree = {
 };
 
 describe("the Files pane on a desktop", { skip: BROWSER_SKIP }, () => {
-	it("opens at the session's location, expands a folder in place, opens a file as the pending tab beside the chat, the next in its place, and reload and Back land", async () => {
+	it("opens at the session's location, expands a folder in place, opens a file as a preview in Chat's group, the next in its place, and reload and Back land", async () => {
 		const w = await filesWorld(DESKTOP);
 		try {
 			const { page } = w;
@@ -245,13 +245,17 @@ describe("the Files pane on a desktop", { skip: BROWSER_SKIP }, () => {
 			);
 			assert.equal(
 				await page.browser.evaluate<number>(`document.querySelectorAll("[data-pane-group]").length`),
-				3,
-				"the file in a pane of its own, beside the chat's",
+				2,
+				"opening from Files reuses the other group",
 			);
 			assert.ok(
 				await page.browser.evaluate<boolean>(
-					`document.querySelector("[data-files-path]").checkVisibility() && document.querySelector("[data-files-file]").closest("[data-pane-group]") !== document.querySelector("[data-files-path]").closest("[data-pane-group]")`,
+					`document.querySelector('[data-pane-tab="transcript"]').closest('[data-pane-group]') === document.querySelector('[data-files-file]').closest('[data-pane-group]')`,
 				),
+				"the file is in Chat's group",
+			);
+			assert.ok(
+				await page.browser.evaluate<boolean>(`document.querySelector("[data-files-path]").checkVisibility()`),
 				"the tree stays in sight",
 			);
 			await page.browser.settled("[data-files-file]");
@@ -262,7 +266,7 @@ describe("the Files pane on a desktop", { skip: BROWSER_SKIP }, () => {
 			seen = await moved(page, seen, ["replaceState"], "the next file in the pending tab's place, in place");
 			assert.ok(
 				await page.browser.evaluate<boolean>(
-					`document.querySelectorAll("[data-pane-group]").length === 3 && document.querySelector(${JSON.stringify(tab(w, join(w.dir, "src", "app.ts")))}) === null && document.querySelector(${JSON.stringify(`${tab(w, join(w.dir, "a.txt"))}[data-pane-pending]`)}) !== null`,
+					`document.querySelectorAll("[data-pane-group]").length === 2 && document.querySelector(${JSON.stringify(tab(w, join(w.dir, "src", "app.ts")))}) === null && document.querySelector(${JSON.stringify(`${tab(w, join(w.dir, "a.txt"))}[data-pane-pending]`)}) !== null`,
 				),
 				"the next file in the pending tab's place",
 			);

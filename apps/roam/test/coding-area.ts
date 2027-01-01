@@ -118,15 +118,20 @@ export function gone(page: OpenedPage, selector: string): Promise<void> {
 export async function areaWorld(
 	viewport: Viewport,
 	piece: (w: CodingWorld) => readonly string[] | Promise<readonly string[]> = () => [],
-	options: { readonly plugins?: readonly string[]; readonly scheme?: "light" | "dark" } = {},
+	options: {
+		readonly plugins?: readonly string[];
+		readonly scheme?: "light" | "dark";
+		readonly leaveOut?: readonly string[];
+	} = {},
 ): Promise<{ readonly w: CodingWorld; readonly deployFix: readonly WorkspaceId[] }> {
-	// Every built-in, the files plugin among them: the session's header holds its Files (where the session works), and
-	// a hold of a contract no plugin serves is reported once a case outlasts five seconds.
-	const w = await codingWorld(viewport, options.scheme ?? "light", "owner", [
-		SIDE,
-		ANSWER,
-		...(options.plugins ?? []),
-	]);
+	// Keep Files: the session's header holds it, and a hold of a contract no plugin serves is reported after five seconds.
+	const w = await codingWorld(
+		viewport,
+		options.scheme ?? "light",
+		"owner",
+		[SIDE, ANSWER, ...(options.plugins ?? [])],
+		options.leaveOut,
+	);
 	const deployFix = [w.pi, w.p3, w.deployFix];
 	await opened(w, async () => {
 		await recordHistory(w.page);

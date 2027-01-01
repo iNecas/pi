@@ -201,6 +201,9 @@ function WaitingForArea() {
 	return <Skeleton data-coding-frame-loading="" />;
 }
 
+// Turn on locally to record and display the latest session open for debugging.
+const SHOW_OPEN_TRACE = false;
+
 /**
  * The frame of a session the reader may see, showing its main conversation (`main`, once the session's hold answers
  * it), with the registry's `parts` and the session's stored `area`.
@@ -233,7 +236,7 @@ const FrameBody = memo(function FrameBody({
 			),
 		[host, parts.side],
 	);
-	const moves = useAreaMoves(route, parts.side, area, setOpenInputs, destinationFor);
+	const moves = useAreaMoves(route, parts.side, area, SHOW_OPEN_TRACE ? setOpenInputs : undefined, destinationFor);
 	const placed = useContext(FramePlace) === "placed";
 	// Showing the session is being here (`SessionPresence`), with or without a header to say who else is.
 	useHeld(SessionPresence, { session }, NO_READ);
@@ -311,7 +314,7 @@ const FrameBody = memo(function FrameBody({
 	return (
 		<SessionOpeners focus={moves.act.focus} main={main} sideFor={moves.sideFor}>
 			<div className={styles.frame} data-coding-session={session}>
-				<SessionOpenTrace inputs={openInputs} />
+				{SHOW_OPEN_TRACE && <SessionOpenTrace inputs={openInputs} />}
 				{placed ? (
 					<SessionHeader conversation={main} items={parts.header} session={session} things={thingsButton} />
 				) : (

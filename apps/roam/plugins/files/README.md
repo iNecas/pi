@@ -10,8 +10,10 @@ with Read only the place's folders (a session's: where its conversations work) a
   session's conversation works (else This device's home). Opened from a pane's "+" menu, Browse files, or a folder's
   chip. Kept mounted while another view shows, and its folders listed as the pane's own screen, not the history
   entry's: a tab shown elsewhere in the session's area (a history step) neither lists them again nor drops the scroll.
-- **File pane** (a session side entry, `pi.files.file`): one file shown by its viewers, a tab per file grouped beside
-  the chat. Opened by what opens a file (the Files pane, a file's chip, a path an answer names), never by a toggle.
+- **File pane** (a session side entry, `pi.files.file`): one file shown by its viewers, a tab per file. Opened by what
+  opens a file (the Files pane, a file's chip, a path an answer names), never by a toggle.
+  With **Two-pane view placement**, a new file opens in another eligible group when there is one. Otherwise, the
+  fallback groups file tabs beside Chat.
 - **File viewers**: Source (the text), Rendered (Markdown), Picture, Sound, Video, PDF and Page (an HTML file in a
   sandboxed frame, its scripts off). Other plugins add their own (`FileViewers`).
 - **File mentions** (mention type `pi.files.file`): a file or a folder by its machine and full path, found with `@` in
@@ -49,8 +51,8 @@ the transcript about other folders those people can't open.
 ## For people
 - **The Files pane**: the current folder and, where it fits, a shortcut to its parent. The folder icon opens the full
   path and a menu of parent folders, nearest first. On a desktop, folders expand in a tree; on a phone, one folder
-  opens at a time. A tap opens a file in the File pane's pending tab (in italics: the next file takes its place), a
-  double-click keeps it. Large folders show 200 entries at first, More adds as many.
+  opens at a time. A tap opens a file as a pending tab (in italics: the next preview in the same group takes its
+  place), a double-click keeps it. Large folders show 200 entries at first, More adds as many.
 - **Which conversation**: while the session has subagents, a picker above the pane chooses whose folder it starts in:
   "Main conversation" or a subagent by its name (one working in a worktree, say). Each conversation keeps the folder
   you last browsed to on this device, so going back to it lands there again, for as long as it can be picked (an

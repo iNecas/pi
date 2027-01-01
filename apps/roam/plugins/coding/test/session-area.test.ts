@@ -136,8 +136,8 @@ describe("a session's area on a desktop", { skip: BROWSER_SKIP }, () => {
 		}
 	});
 
-	it("opens things with the focus beside the transcript, then as tabs there; a drag splits one off and the next goes where it landed", async () => {
-		const { w, deployFix } = await areaWorld(DESKTOP);
+	it("without a policy, opens things in the remembered group, including after a drag splits it off", async () => {
+		const { w, deployFix } = await areaWorld(DESKTOP, undefined, { leaveOut: ["two-pane-policy"] });
 		try {
 			const { page } = w;
 			const [plan, notes, ideas] = [

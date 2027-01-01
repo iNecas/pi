@@ -1,4 +1,4 @@
-# Expose a session pane placement extension point
+# Expose a view placement extension point
 :::shemiq
 type: top-level
 uuid: 23979ab6-3fc7-48bc-9dd1-823fe77d444b
@@ -7,7 +7,7 @@ status: refined
 
 ## Description
 
-Add an extension point to allow customizing pane placement. It should not be limited to file links. Ideally, it would support behavior similar to Emacs’s “open in other window”: open a view in the other pane instead of replacing the current view or creating another split. The extension point should make it possible to keep a two-pane session layout and reuse those panes as views are opened.
+Add an extension point to allow customizing view placement. It should not be limited to file links. Ideally, it would support behavior similar to Emacs’s “open in other window”: open a view in the other pane instead of replacing the current view or creating another split. The extension point should make it possible to keep a two-pane session layout and reuse those panes as views are opened.
 
 ## Context
 
@@ -50,8 +50,9 @@ Add an extension point to allow customizing pane placement. It should not be lim
 
 - Coding captures the pre-open inputs with the source pane separate from focus. All three open paths were verified on the dev Pi. The temporary popup stays in the development diff until the final cleanup task.
 - Coding can open a new view into a supplied group. Tests verify tab, preview, fallback, and history behavior.
-- The public registry is connected in Coding and in its placed `SessionFrame`, with a checked plugin-author recipe. No built-in policy is active, so placement still uses its existing defaults.
-- The switchable policy and development cleanup remain pending.
+- The public registry is connected in Coding and in its placed `SessionFrame`, with a checked plugin-author recipe.
+- **Two-pane view placement** is built in and on by default. Verified on the dev Pi that the Plugins switch changes the next new open without moving existing tabs or resetting the layout.
+- **Open trace** is disabled, not removed. Development cleanup remains pending.
 
 ## Tasks
 
@@ -89,8 +90,8 @@ Use `useAreaMoves`'s internal `destinationFor` in `apps/roam/plugins/coding/area
 ### Ship the switchable other-pane policy
 :::shemiq
 type: task
-status: new
-uuid: f45b2800-69ab-461d-937d-eebe622782a0
+source: ./ship-the-switchable-other-pane-policy.md
+status: done
 :::
 
 Ship the default-on example plugin and verify the full workflow with it enabled and disabled.
@@ -106,4 +107,4 @@ uuid: e372a7a5-eb5a-4c96-af80-d40a0f08e1b7
 
 Before shipping, remove the temporary Open trace popup, its frame-local snapshot and debug-only wiring, and any remaining development-only tools or stubs added for pane-placement verification. Retain the internal open-input capture, the regression tests, and the shipped registry and policy. Verify that no development control, setting, or enablement path remains.
 
-The frame now passes both the trace callback and the registry resolver to `useAreaMoves`; remove only the trace callback.
+The frame now passes both the trace callback and the registry resolver to `useAreaMoves`; remove only the trace callback. The live policy check's temporary controls have already been removed from the dev Pi.

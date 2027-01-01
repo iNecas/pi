@@ -1,0 +1,6 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "pi.two-pane-policy",
+	"title": "Two-pane view placement",
+	"description": "Reuse another pane group for new views opened from a session."
+}
